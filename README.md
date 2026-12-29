@@ -1,4 +1,4 @@
-# CodeLens — AI-Powered Codebase Intelligence Platform
+﻿# CodeLens — AI-Powered Codebase Intelligence Platform
 
 CodeLens is an AI-powered codebase intelligence platform that helps developers understand, search, and explore source code using semantic search, keyword search, and Retrieval-Augmented Generation (RAG).
 
@@ -26,7 +26,7 @@ It indexes source code, generates vector embeddings, retrieves relevant code sni
 | Embedding Model | BAAI/bge-small-en-v1.5 |
 | Embedding Library | SentenceTransformers |
 | AI Model Runtime | Ollama |
-| Local LLM | llama3.2:1b |
+| Local LLM | llama3.2:3b |
 | ORM | SQLAlchemy |
 | Database Migrations | Alembic |
 
@@ -173,7 +173,7 @@ alembic upgrade head
 Install Ollama, then download the configured model:
 
 ```powershell
-ollama pull llama3.2:1b
+ollama pull llama3.2:3b
 ```
 
 Make sure the Ollama service is running.
