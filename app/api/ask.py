@@ -1,5 +1,7 @@
 
-from fastapi import APIRouter, Depends, HTTPException
+import logging
+
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db.dependencies import get_db
@@ -13,32 +15,29 @@ router = APIRouter(
 
 @router.get("/")
 def ask_codebase(
-    query: str,
-    limit: int = 5,
+    query: str = Query(min_length=1, max_length=500, pattern=r"\S"),
+    limit: int = Query(5, ge=1, le=10),
+    repository_id: int | None = None,
     db: Session = Depends(get_db)
 ):
-    if not query.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="Query cannot be empty"
-        )
-
-    if limit < 1 or limit > 10:
-        raise HTTPException(
-            status_code=400,
-            detail="Limit must be between 1 and 10"
-        )
-
     try:
         return generate_rag_answer(
             db=db,
             query=query,
-            limit=limit
+            limit=limit,
+            repository_id=repository_id
         )
 
-    except Exception as e:
+    except RuntimeError as e:
+        logging.exception("Ollama request failed")
         raise HTTPException(
-            status_code=500,
-            detail=f"RAG generation failed: {str(e)}"
+            status_code=503,
+            detail="Local AI model unavailable. Is Ollama running?"
         ) from e
 
+    except Exception as e:
+        logging.exception("RAG generation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="RAG generation failed. Check the server log."
+        ) from e

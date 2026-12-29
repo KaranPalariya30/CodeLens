@@ -7,7 +7,8 @@ from app.ingestion.embedder import generate_embeddings
 def search_similar_chunks(
     db: Session,
     query: str,
-    limit: int = 5
+    limit: int = 5,
+    repository_id: int | None = None
 ) -> list[dict]:
 
     # Step 1: Convert question into an embedding
@@ -17,7 +18,7 @@ def search_similar_chunks(
     distance = Chunk.embedding.cosine_distance(query_embedding)
 
     # Step 3: Search for the most similar chunks
-    results = (
+    statement = (
         db.query(
             Chunk.id,
             Chunk.content,
@@ -29,10 +30,12 @@ def search_similar_chunks(
         )
         .join(File, Chunk.file_id == File.id)
         .filter(Chunk.embedding.isnot(None))
-        .order_by(distance)
-        .limit(limit)
-        .all()
     )
+
+    if repository_id is not None:
+        statement = statement.filter(File.repository_id == repository_id)
+
+    results = statement.order_by(distance).limit(limit).all()
 
     # Step 4: Format results
     return [

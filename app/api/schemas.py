@@ -1,7 +1,9 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.ingestion.github_loader import normalize_github_url
 
 
 class RepositoryCreate(BaseModel):
@@ -11,9 +13,14 @@ class RepositoryCreate(BaseModel):
         max_length=255
     )
 
-    repo_url: HttpUrl
+    repo_url: str = Field(..., max_length=500)
 
     description: str | None = None
+
+    @field_validator("repo_url")
+    @classmethod
+    def github_only(cls, value: str) -> str:
+        return normalize_github_url(value)
 
 
 class RepositoryResponse(BaseModel):

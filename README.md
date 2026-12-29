@@ -85,7 +85,7 @@ CodeLens uses Retrieval-Augmented Generation (RAG) to answer questions about sou
 4. Keyword search finds matching terms using PostgreSQL full-text search.
 5. Reciprocal Rank Fusion combines the search rankings.
 6. Retrieved code is assembled into context.
-7. The system uses a deterministic answer for supported questions or sends the context to Ollama for other questions.
+7. The system sends the context and question to Ollama.
 8. The API returns the answer and source references.
 
 ## Embedding Generation
@@ -106,7 +106,7 @@ The following instructions are for Windows PowerShell.
 
 Install the following:
 
-- Python 3.11
+- Python 3.12 or newer
 - Node.js and npm
 - Git
 - Docker Desktop
@@ -116,10 +116,8 @@ Install the following:
 
 ```powershell
 git clone https://github.com/KaranPalariya30/CodeLens.git
-cd codelens
+cd CodeLens
 ```
-
-Replace the placeholder with your actual GitHub repository URL.
 
 ### 2. Create a Python Virtual Environment
 
@@ -218,6 +216,7 @@ Frontend:
 | GET | `/repositories/` | List repositories |
 | POST | `/repositories/` | Register a repository |
 | POST | `/repositories/local-ingest` | Ingest a local repository |
+| POST | `/repositories/{id}/ingest` | Clone and index a GitHub repository |
 | GET | `/dashboard/stats` | Retrieve dashboard statistics |
 | GET | `/hybrid-search/` | Search indexed code |
 | GET | `/ask/` | Ask questions about the codebase |
@@ -273,6 +272,12 @@ Test the RAG assistant:
 Invoke-RestMethod "http://127.0.0.1:8000/ask/?query=Explain%20hybrid%20search%20in%20CodeLens&limit=5"
 ```
 
+Run backend tests:
+
+```powershell
+python -m unittest
+```
+
 Build the frontend:
 
 ```powershell
@@ -281,7 +286,7 @@ npm run build
 
 ## Future Improvements
 
-- GitHub repository cloning and automated ingestion workflow.
+- Background ingestion with progress reporting.
 - Improved LLM response quality and context management.
 - Authentication and user-specific repositories.
 - Cloud deployment.
