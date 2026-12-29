@@ -13,6 +13,8 @@ def generate_response(prompt: str) -> str:
         "options": {
             "temperature": 0,
             "seed": 42,
+            # The default context window can silently cut off long prompts
+            "num_ctx": 8192,
             "num_predict": 500
         }
     }
@@ -30,7 +32,7 @@ def generate_response(prompt: str) -> str:
 
         return data["response"].strip()
 
-    except httpx.HTTPError as e:
+    except (httpx.HTTPError, KeyError, ValueError) as e:
         raise RuntimeError(
             f"Failed to communicate with Ollama: {e}"
         ) from e

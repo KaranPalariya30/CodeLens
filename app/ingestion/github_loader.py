@@ -1,5 +1,6 @@
 
 import os
+import re
 import shutil
 import stat
 from pathlib import Path
@@ -7,7 +8,22 @@ from pathlib import Path
 from git import Repo, GitCommandError
 
 
-BASE_DIR = Path("data/repos")
+BASE_DIR = Path(__file__).resolve().parents[2] / "data" / "repos"
+
+GITHUB_URL = re.compile(
+    r"https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9._-]+?)(?:\.git)?/?"
+)
+
+
+def normalize_github_url(url: str) -> str:
+    """Allow only public GitHub repo URLs, so the server can't be
+    tricked into requesting internal addresses (SSRF)."""
+    match = GITHUB_URL.fullmatch(url.strip())
+    if not match:
+        raise ValueError(
+            "Only https://github.com/<owner>/<repository> URLs are supported"
+        )
+    return f"https://github.com/{match[1]}/{match[2]}"
 
 
 def remove_readonly(func, path, exc_info):
@@ -28,6 +44,7 @@ def clone_repository(repo_url: str, repository_id: int) -> str:
     Returns the absolute local path.
     """
 
+    repo_url = normalize_github_url(repo_url)
     BASE_DIR.mkdir(parents=True, exist_ok=True)
 
     repo_path = BASE_DIR / str(repository_id)

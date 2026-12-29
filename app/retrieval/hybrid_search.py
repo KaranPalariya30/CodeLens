@@ -9,7 +9,8 @@ def hybrid_search(
     db: Session,
     query: str,
     limit: int = 5,
-    rrf_k: int = 60
+    rrf_k: int = 60,
+    repository_id: int | None = None
 ) -> list[dict]:
 
     # Retrieve more candidates before final ranking
@@ -19,14 +20,16 @@ def hybrid_search(
     vector_results = search_similar_chunks(
         db=db,
         query=query,
-        limit=candidate_limit
+        limit=candidate_limit,
+        repository_id=repository_id
     )
 
     # Step 2: Keyword search
     keyword_results = search_keyword_chunks(
         db=db,
         query=query,
-        limit=candidate_limit
+        limit=candidate_limit,
+        repository_id=repository_id
     )
 
     # Step 3: Combine rankings using RRF

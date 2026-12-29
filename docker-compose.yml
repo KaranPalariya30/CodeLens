@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: codelens_user
       POSTGRES_PASSWORD: codelens_password
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - codelens_data:/var/lib/postgresql/data
     healthcheck:

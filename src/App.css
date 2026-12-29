@@ -1188,3 +1188,16 @@ footer {
     text-align: left;
   }
 }
+
+.status-indicator.offline {
+  background: #f87171;
+}
+
+.repo-select {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #0f172a;
+  color: #cbd5e1;
+}

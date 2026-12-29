@@ -15,7 +15,6 @@ IGNORED_DIRS = {
     ".next",
     ".idea",
     ".vscode",
-    "data",
     ".pytest_cache",
     ".mypy_cache",
     ".ruff_cache"
@@ -54,6 +53,19 @@ LANGUAGE_MAP = {
 }
 
 
+# Generated or sensitive files that should never be indexed
+IGNORED_FILES = {
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "credentials.json",
+    "secrets.json",
+    "secrets.yml",
+    "secrets.yaml",
+}
+
+MAX_FILE_BYTES = 500_000
+
+
 def scan_repository(repo_path: str) -> list[dict]:
     """
     Scan a repository and identify supported files.
@@ -73,10 +85,19 @@ def scan_repository(repo_path: str) -> list[dict]:
             directory
             for directory in directories
             if directory not in IGNORED_DIRS
+            # CodeLens's own clone folder
+            and not (directory == "repos" and Path(current_root).name == "data")
         ]
 
         for filename in filenames:
             file_path = Path(current_root) / filename
+
+            # A symlink can point anywhere on the server, so skip it
+            if file_path.is_symlink() or filename.lower() in IGNORED_FILES:
+                continue
+
+            if file_path.stat().st_size > MAX_FILE_BYTES:
+                continue
 
             language = LANGUAGE_MAP.get(file_path.suffix.lower())
 

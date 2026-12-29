@@ -6,10 +6,18 @@ from sqlalchemy.orm import Session
 def search_keyword_chunks(
     db: Session,
     query: str,
-    limit: int = 5
+    limit: int = 5,
+    repository_id: int | None = None
 ) -> list[dict]:
 
     sql = text("""
+        -- Match ANY query word; plainto_tsquery alone requires ALL of them
+        WITH q AS (
+            SELECT
+                replace(plainto_tsquery('english', :query)::text, '&', '|')::tsquery AS code,
+                replace(plainto_tsquery('simple', :query)::text, '&', '|')::tsquery AS path
+        )
+
         SELECT
             chunks.id AS chunk_id,
             chunks.content,
@@ -21,7 +29,7 @@ def search_keyword_chunks(
             (
                 ts_rank(
                     to_tsvector('english', chunks.content),
-                    plainto_tsquery('english', :query)
+                    q.code
                 )
                 +
                 2 * ts_rank(
@@ -29,26 +37,29 @@ def search_keyword_chunks(
                         'simple',
                         regexp_replace(files.file_path, '[^A-Za-z0-9]+', ' ', 'g')
                     ),
-                    plainto_tsquery('simple', :query)
+                    q.path
                 )
             ) AS relevance
 
         FROM chunks
 
+        CROSS JOIN q
+
         JOIN files
             ON chunks.file_id = files.id
 
         WHERE
-            to_tsvector('english', chunks.content)
-                @@ plainto_tsquery('english', :query)
-
-            OR
-
-            to_tsvector(
-                'simple',
-                regexp_replace(files.file_path, '[^A-Za-z0-9]+', ' ', 'g')
+            (
+                to_tsvector('english', chunks.content) @@ q.code
+                OR to_tsvector(
+                    'simple',
+                    regexp_replace(files.file_path, '[^A-Za-z0-9]+', ' ', 'g')
+                ) @@ q.path
             )
-                @@ plainto_tsquery('simple', :query)
+            AND (
+                CAST(:repository_id AS integer) IS NULL
+                OR files.repository_id = :repository_id
+            )
 
         ORDER BY relevance DESC
 
@@ -59,7 +70,8 @@ def search_keyword_chunks(
         sql,
         {
             "query": query,
-            "limit": limit
+            "limit": limit,
+            "repository_id": repository_id
         }
     ).mappings().all()
 

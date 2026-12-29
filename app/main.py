@@ -1,5 +1,9 @@
 
+import logging
+
 from fastapi import FastAPI
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db.database import check_db_connection
@@ -32,6 +36,13 @@ app.add_middleware(
 )
 
 
+# Blocks DNS-rebinding attacks against this local, unauthenticated API
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["localhost", "127.0.0.1"]
+)
+
+
 # Register API routes
 app.include_router(repository_router)
 app.include_router(ingestion_router)
@@ -55,9 +66,9 @@ def health_check():
             "status": "healthy",
             "database": "connected"
         }
-    except Exception as e:
-        return {
-            "status": "unhealthy",
-            "database": "disconnected",
-            "error": str(e)
-        }
+    except Exception:
+        logging.exception("Database health check failed")
+        return JSONResponse(
+            status_code=503,
+            content={"status": "unhealthy", "database": "disconnected"}
+        )

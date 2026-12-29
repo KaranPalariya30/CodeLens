@@ -1,5 +1,6 @@
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
 export interface Repository {
   id: number;
@@ -73,7 +74,10 @@ async function apiRequest<T>(
 
     try {
       const errorData = await response.json();
-      message = errorData.detail || message;
+      // Validation errors (422) send a list instead of a string
+      message = Array.isArray(errorData.detail)
+        ? errorData.detail.map((e: { msg: string }) => e.msg).join(", ")
+        : errorData.detail || message;
     } catch {
       // Keep the default error message.
     }
@@ -82,6 +86,16 @@ async function apiRequest<T>(
   }
 
   return response.json();
+}
+
+function repoParam(repositoryId?: number): string {
+  return repositoryId ? `&repository_id=${repositoryId}` : "";
+}
+
+export function ingestRepository(
+  id: number
+): Promise<{ total_files: number; total_chunks: number }> {
+  return apiRequest(`/repositories/${id}/ingest`, { method: "POST" });
 }
 
 export function getHealth(): Promise<HealthResponse> {
@@ -110,18 +124,20 @@ export function getDashboardStats(): Promise<DashboardStats> {
 
 export function searchCode(
   query: string,
-  limit = 5
+  limit = 5,
+  repositoryId?: number
 ): Promise<SearchResponse> {
   return apiRequest<SearchResponse>(
-    `/hybrid-search/?query=${encodeURIComponent(query)}&limit=${limit}`
+    `/hybrid-search/?query=${encodeURIComponent(query)}&limit=${limit}${repoParam(repositoryId)}`
   );
 }
 
 export function askCodeLens(
   query: string,
-  limit = 5
+  limit = 5,
+  repositoryId?: number
 ): Promise<AskResponse> {
   return apiRequest<AskResponse>(
-    `/ask/?query=${encodeURIComponent(query)}&limit=${limit}`
+    `/ask/?query=${encodeURIComponent(query)}&limit=${limit}${repoParam(repositoryId)}`
   );
 }

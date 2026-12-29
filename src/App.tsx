@@ -8,6 +8,7 @@ import {
   createRepository,
   searchCode,
   askCodeLens,
+  ingestRepository,
 } from './api'
 
 import type {
@@ -32,6 +33,11 @@ function App() {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
+
+  const [indexingId, setIndexingId] = useState<number | null>(null)
+  const [indexError, setIndexError] = useState('')
+  const [selectedRepo, setSelectedRepo] = useState<number | undefined>()
+  const [searchedQuery, setSearchedQuery] = useState('')
 
   // Code Search state
   const [searchQuery, setSearchQuery] = useState('')
@@ -134,6 +140,24 @@ function App() {
     }
   }
 
+  async function handleIndex(id: number) {
+    setIndexingId(id)
+    setIndexError('')
+    setSuccessMessage('')
+
+    try {
+      const result = await ingestRepository(id)
+      await refreshDashboard()
+      setSuccessMessage(
+        `Indexed ${result.total_files} files (${result.total_chunks} chunks).`
+      )
+    } catch (err) {
+      setIndexError(err instanceof Error ? err.message : 'Indexing failed.')
+    } finally {
+      setIndexingId(null)
+    }
+  }
+
   async function handleCodeSearch(
     event: React.FormEvent<HTMLFormElement>
   ) {
@@ -150,8 +174,9 @@ function App() {
     setHasSearched(false)
 
     try {
-      const response = await searchCode(searchQuery.trim(), 5)
+      const response = await searchCode(searchQuery.trim(), 5, selectedRepo)
       setSearchResults(response.results)
+      setSearchedQuery(response.query)
       setHasSearched(true)
     } catch (err) {
       setSearchError(
@@ -181,7 +206,7 @@ function App() {
     setHasAsked(false)
 
     try {
-      const response = await askCodeLens(askQuery.trim(), 5)
+      const response = await askCodeLens(askQuery.trim(), 5, selectedRepo)
       setAskResponse(response)
       setHasAsked(true)
     } catch (err) {
@@ -208,6 +233,20 @@ function App() {
     { name: 'Code Search', icon: '⌕' },
     { name: 'Ask CodeLens', icon: '✧' },
   ]
+
+  const repoSelect = (
+    <select
+      className="repo-select"
+      value={selectedRepo ?? ''}
+      onChange={(e) => setSelectedRepo(Number(e.target.value) || undefined)}
+      aria-label="Repository to search"
+    >
+      <option value="">All repositories</option>
+      {repositories.map((repo) => (
+        <option key={repo.id} value={repo.id}>{repo.name}</option>
+      ))}
+    </select>
+  )
 
   return (
     <div className="app-layout">
@@ -248,7 +287,7 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="status-card">
-            <span className="status-indicator"></span>
+            <span className={`status-indicator ${apiConnected ? '' : 'offline'}`}></span>
             <div>
               <strong>System status</strong>
               <p>
@@ -278,7 +317,7 @@ function App() {
 
           <div className="topbar-right">
             <span className="api-status">
-              <span className="status-indicator"></span>
+              <span className={`status-indicator ${apiConnected ? '' : 'offline'}`}></span>
               {apiConnected
                 ? 'API Connected'
                 : 'API Disconnected'}
@@ -363,7 +402,10 @@ function App() {
                     </div>
                     <button
                       className="primary-button"
-                      onClick={() => setActivePage('Repositories')}
+                      onClick={() => {
+                        setActivePage('Repositories')
+                        setShowAddForm(true)
+                      }}
                     >
                       + Add repository
                     </button>
@@ -482,6 +524,8 @@ function App() {
                 <p className="success-message">{successMessage}</p>
               )}
 
+              {indexError && <p className="form-error">{indexError}</p>}
+
               {showAddForm && (
                 <section className="panel add-repo-panel">
                   <div className="panel-header">
@@ -587,7 +631,18 @@ function App() {
                           </span>
                         </div>
                       </div>
-                      <span className="repo-status">✓ Registered</span>
+                      {repo.repo_url.startsWith('local://') ? (
+                        <span className="repo-status">Local</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          disabled={indexingId !== null}
+                          onClick={() => handleIndex(repo.id)}
+                        >
+                          {indexingId === repo.id ? 'Indexing...' : 'Index'}
+                        </button>
+                      )}
                     </div>
                   ))
                 )}
@@ -618,6 +673,8 @@ function App() {
                   </div>
                   <span className="search-mode-badge">Hybrid Search</span>
                 </div>
+
+                {repoSelect}
 
                 <form
                   className="code-search-form"
@@ -665,7 +722,7 @@ function App() {
                       <h3>Search Results</h3>
                       <p>
                         {searchResults.length} matching code chunks
-                        for "{searchQuery}"
+                        for "{searchedQuery}"
                       </p>
                     </div>
                   </div>
@@ -790,6 +847,8 @@ function App() {
                     </div>
                   </div>
                 )}
+
+                {repoSelect}
 
                 <form
                   className="ask-form"
