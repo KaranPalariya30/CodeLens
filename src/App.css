@@ -1201,3 +1201,7 @@ footer {
   background: #0f172a;
   color: #cbd5e1;
 }
+.answer-content code {
+  font-size: 12px;
+  padding: 1px 5px;
+}

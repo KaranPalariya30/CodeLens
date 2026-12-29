@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import ReactMarkdown from 'react-markdown'
 import './App.css'
 import {
   getHealth,
@@ -910,7 +911,7 @@ function App() {
                     </div>
 
                     <div className="answer-content">
-                      {askResponse.answer}
+                      <ReactMarkdown>{askResponse.answer}</ReactMarkdown>
                     </div>
                   </article>
 
