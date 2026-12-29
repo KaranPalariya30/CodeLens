@@ -1,0 +1,22 @@
+[
+  {"question": "How does hybrid search combine results?", "expected": ["app/retrieval/hybrid_search.py"]},
+  {"question": "Where is cosine distance used to find similar code?", "expected": ["app/retrieval/vector_search.py"]},
+  {"question": "How is full-text keyword search done in PostgreSQL?", "expected": ["app/retrieval/keyword_search.py"]},
+  {"question": "Which model creates the embeddings?", "expected": ["app/ingestion/embedder.py"]},
+  {"question": "How is source code split into overlapping chunks?", "expected": ["app/ingestion/chunker.py"]},
+  {"question": "Which files and folders are skipped during scanning?", "expected": ["app/ingestion/file_scanner.py"]},
+  {"question": "How are UTF-16 files read safely?", "expected": ["app/ingestion/indexer.py"]},
+  {"question": "What happens to the old index when a repository is ingested again?", "expected": ["app/ingestion/indexer.py"]},
+  {"question": "How is a GitHub repository cloned?", "expected": ["app/ingestion/github_loader.py"]},
+  {"question": "How are unsafe repository URLs rejected?", "expected": ["app/ingestion/github_loader.py", "app/api/schemas.py"]},
+  {"question": "How is a local folder restricted before indexing?", "expected": ["app/api/local_ingestion.py"]},
+  {"question": "How is the prompt for the language model built?", "expected": ["app/agent/rag.py"]},
+  {"question": "How does the backend call Ollama?", "expected": ["app/agent/llm.py"]},
+  {"question": "What database tables store repositories, files and chunks?", "expected": ["app/db/models.py"]},
+  {"question": "How is a database session opened and closed for each request?", "expected": ["app/db/dependencies.py"]},
+  {"question": "How is the database URL loaded from the environment?", "expected": ["app/config.py"]},
+  {"question": "Which origins and hosts are allowed to call the API?", "expected": ["app/main.py"]},
+  {"question": "How are dashboard statistics counted?", "expected": ["app/api/dashboard.py"]},
+  {"question": "How does the frontend handle API errors?", "expected": ["src/api.ts"]},
+  {"question": "How is the pgvector extension enabled in the database?", "expected": ["migrations/versions/f9d1eda7a2ca_add_embedding_column_to_chunks.py"]}
+]

@@ -56,6 +56,8 @@ LANGUAGE_MAP = {
 # Generated or sensitive files that should never be indexed
 IGNORED_FILES = {
     "package-lock.json",
+    # Holds the test questions, so indexing it would skew the scores
+    "eval_questions.json",
     "pnpm-lock.yaml",
     "credentials.json",
     "secrets.json",
