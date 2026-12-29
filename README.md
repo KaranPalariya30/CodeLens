@@ -115,7 +115,7 @@ Install the following:
 ### 1. Clone the Repository
 
 ```powershell
-git clone https://github.com/Bharat1030/CodeLens.git
+git clone https://github.com/KaranPalariya30/CodeLens.git
 cd codelens
 ```
 
